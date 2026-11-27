@@ -12,8 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.database import get_db
-from app.models import PeerRequest, PeerRequestStatus, Conversation, ChatMessage, Student, PeerBlock
-from app.rbac import require_role
+from app.models import PeerRequest, PeerRequestStatus, Conversation, ChatMessage, DashboardSession, Student, PeerBlock
+from app.rbac import require_dashboard_session, require_role
 
 router = APIRouter(tags=["Chat"])
 
@@ -101,35 +101,41 @@ def _message_preview(message: ChatMessage) -> str | None:
 )
 async def send_peer_request(
     payload: SendRequestIn,
-    request: Request,
     db: AsyncSession = Depends(get_db),
-    _role: str = Depends(require_role("student")),
+    auth: DashboardSession = Depends(require_dashboard_session),
 ):
-    caller_id = int(request.headers.get("x-user-id", "0"))
+    if auth.role != "student":
+        raise HTTPException(status_code=403, detail="Only students can send peer requests.")
+    caller_id = auth.user_id
 
     if caller_id == payload.to_student_id:
         raise HTTPException(status_code=400, detail="Cannot send request to yourself")
 
-    # Check recipient exists
-    recipient = await db.get(Student, payload.to_student_id)
-    if not recipient:
+    # End the session lookup's read before taking pair locks and checking for existing requests.
+    await db.rollback()
+    students = await db.scalars(
+        select(Student.id)
+        .where(Student.id.in_((caller_id, payload.to_student_id)))
+        .order_by(Student.id)
+        .with_for_update()
+    )
+    if len(students.all()) != 2:
         raise HTTPException(status_code=404, detail="Student not found")
 
     # Check if a block exists between the two users
     block_check = await db.execute(
-        select(PeerBlock).where(
+        select(PeerBlock.id).where(
             or_(
                 and_(PeerBlock.blocker_id == caller_id, PeerBlock.blocked_id == payload.to_student_id),
                 and_(PeerBlock.blocker_id == payload.to_student_id, PeerBlock.blocked_id == caller_id),
             )
-        )
+        ).limit(1)
     )
     if block_check.scalar_one_or_none():
         raise HTTPException(status_code=403, detail="Cannot connect: user is blocked")
 
-    # Check duplicate pending request
-    existing = await db.execute(
-        select(PeerRequest).where(
+    existing_status = await db.scalar(
+        select(PeerRequest.status).where(
             or_(
                 and_(
                     PeerRequest.from_student_id == caller_id,
@@ -139,15 +145,14 @@ async def send_peer_request(
                     PeerRequest.from_student_id == payload.to_student_id,
                     PeerRequest.to_student_id == caller_id,
                 ),
-            )
-        )
+            ),
+            PeerRequest.status.in_((PeerRequestStatus.PENDING, PeerRequestStatus.ACCEPTED)),
+        ).limit(1)
     )
-    existing_req = existing.scalar_one_or_none()
-    if existing_req:
-        if existing_req.status == PeerRequestStatus.PENDING:
-            raise HTTPException(status_code=409, detail="Request already pending")
-        if existing_req.status == PeerRequestStatus.ACCEPTED:
-            raise HTTPException(status_code=409, detail="Already connected")
+    if existing_status == PeerRequestStatus.PENDING:
+        raise HTTPException(status_code=409, detail="Request already pending")
+    if existing_status == PeerRequestStatus.ACCEPTED:
+        raise HTTPException(status_code=409, detail="Already connected")
 
     pr = PeerRequest(from_student_id=caller_id, to_student_id=payload.to_student_id)
     db.add(pr)

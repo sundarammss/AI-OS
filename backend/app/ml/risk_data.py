@@ -20,6 +20,7 @@ LEAD_DAYS = 14
 WINDOW_DAYS = 28
 INTERNAL_EXAMS = {"internal 1", "internal 2", "internal 3"}
 DEMO_EMAILS = {student["email"].casefold() for student in DEMO_STUDENTS}
+DEMO_TERM_PREFIX = "demo-risk-"
 
 Mark = Annotated[float, Field(ge=0, le=100, allow_inf_nan=False)]
 Rate = Annotated[float, Field(ge=0, le=1, allow_inf_nan=False)]
@@ -121,7 +122,7 @@ def share(count: int, total: int) -> float | None:
     return count / total if total else None
 
 
-def capture_snapshot(db: Session, roster: TermRoster, now: datetime) -> Snapshot:
+def capture_snapshot(db: Session, roster: TermRoster, now: datetime, *, demo: bool = False) -> Snapshot:
     local_day = now.astimezone(ZoneInfo(roster.timezone)).date()
     if local_day != roster.cutoff_date:
         raise ValueError(f"Live capture is only available on {roster.cutoff_date} ({roster.timezone}).")
@@ -130,7 +131,11 @@ def capture_snapshot(db: Session, roster: TermRoster, now: datetime) -> Snapshot
     students = db.scalars(select(Student).where(Student.id.in_(student_ids))).all()
     if len(students) != len(student_ids):
         raise ValueError("Roster contains unknown student IDs.")
-    if any(student.email.casefold() in DEMO_EMAILS for student in students):
+    if demo and (not roster.term_id.startswith(DEMO_TERM_PREFIX) or not all(
+        student.email.casefold() in DEMO_EMAILS for student in students
+    )):
+        raise ValueError("Demo capture requires a demo term and seeded demo students.")
+    if not demo and any(student.email.casefold() in DEMO_EMAILS for student in students):
         raise ValueError("Remove demo accounts from the verified roster before capture.")
 
     since = max(roster.starts_on, local_day - timedelta(days=WINDOW_DAYS))

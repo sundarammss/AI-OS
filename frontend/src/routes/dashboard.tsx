@@ -24,7 +24,6 @@ import {
   BookOpen,
   ArrowUpDown,
   Search,
-  Star,
   ArrowRight,
   Gauge,
 } from "lucide-react";
@@ -73,7 +72,7 @@ const cohortColumns: ColumnDef<typeof dataTableFeatures, CohortRiskRow>[] = [
       const risk = info.row.original.risk;
       return risk.probability == null
         ? <span className="text-sm text-[var(--ink-muted)]">{riskStatus(risk.status)}</span>
-        : <span className="font-semibold tabular-nums">{formatRisk(risk.probability)}</span>;
+        : <span className="font-semibold tabular-nums">{formatRisk(risk.probability)}{risk.is_demo ? " (demo)" : ""}</span>;
     },
   },
   {
@@ -101,18 +100,6 @@ const cohortColumns: ColumnDef<typeof dataTableFeatures, CohortRiskRow>[] = [
     cell: (info) => {
       const threshold = info.getValue<number | null>();
       return threshold == null ? "—" : `${threshold}%`;
-    },
-  },
-  {
-    accessorKey: "cis_score",
-    header: "CIS Score",
-    cell: (info) => {
-      const v = info.getValue<number | null>();
-      return v != null ? (
-        <span className="font-bold text-[var(--sea-ink)]">{v.toFixed(1)}</span>
-      ) : (
-        <span className="text-sm text-[var(--sea-ink-soft)]">—</span>
-      );
     },
   },
 ];
@@ -352,7 +339,7 @@ function StaffDashboard() {
           )}
         </div>
         <p className="mb-4 text-sm text-[var(--ink-muted)]">
-          Each score estimates the chance of falling below the listed support threshold.
+          Logistic regression estimates each student's chance of scoring below the listed support threshold.
         </p>
         <DataTable
           data={reviewRows}
@@ -402,7 +389,7 @@ function StudentPersonalDashboard() {
               ? risk.status === "insufficient_data"
                 ? "There were too few usable academic records at the cutoff to estimate your risk."
                 : "An estimate will appear here when one is published for your upcoming exam."
-              : `Estimated chance of scoring below ${risk.support_threshold}% on your End Semester exam.`}
+              : `Logistic regression estimates your chance of scoring below ${risk.support_threshold}% on the End Semester exam.`}
           </p>
           <Link to="/tasks" className="button-primary mt-7">
             Review your tasks
@@ -411,7 +398,7 @@ function StudentPersonalDashboard() {
         </div>
 
         <div className="border-t border-[var(--border-subtle)] bg-[var(--canvas-tint)] p-6 sm:p-8 lg:border-l lg:border-t-0 lg:p-10">
-          <p className="text-sm font-semibold text-[var(--ink-muted)]">Risk estimate</p>
+          <p className="text-sm font-semibold text-[var(--ink-muted)]">{risk.is_demo ? "Demo risk estimate" : "Risk estimate"}</p>
           <p className="mt-2 text-3xl font-bold tabular-nums text-[var(--ink-strong)]">
             {risk.probability == null ? riskStatus(risk.status) : formatRisk(risk.probability)}
           </p>
@@ -426,30 +413,21 @@ function StudentPersonalDashboard() {
         </div>
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(19rem,0.8fr)]">
-        {risk.contributions.length > 0 && (
-          <section className="app-panel p-6 sm:p-7" aria-labelledby="signals-title">
-            <h2 id="signals-title" className="dashboard-panel-title">What shaped your estimate</h2>
-            <ul className="mt-4 divide-y divide-[var(--border-subtle)]">
-              {risk.contributions.map((factor) => (
-                <li key={factor.feature} className="flex flex-wrap justify-between gap-2 py-3 text-sm">
-                  <span className="font-semibold">{featureLabel(factor.feature)}</span>
-                  <span className={factor.impact > 0 ? "signal-risk" : "signal-positive"}>
-                    {factor.impact > 0 ? "Raised estimate" : "Lowered estimate"}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        <section className="app-panel flex items-start gap-4 p-6 sm:p-7">
-          <Star className="mt-1 h-5 w-5 text-[var(--accent)]" aria-hidden="true" />
-          <div>
-            <h2 className="dashboard-panel-title">Collaborative Interaction Score</h2>
-            <p className="mt-2 text-xl font-bold tabular-nums">{data.cis_score?.toFixed(1) ?? "Unavailable"}</p>
-          </div>
+      {risk.contributions.length > 0 && (
+        <section className="app-panel p-6 sm:p-7" aria-labelledby="signals-title">
+          <h2 id="signals-title" className="dashboard-panel-title">What shaped your estimate</h2>
+          <ul className="mt-4 divide-y divide-[var(--border-subtle)]">
+            {risk.contributions.map((factor) => (
+              <li key={factor.feature} className="flex flex-wrap justify-between gap-2 py-3 text-sm">
+                <span className="font-semibold">{featureLabel(factor.feature)}</span>
+                <span className={factor.impact > 0 ? "signal-risk" : "signal-positive"}>
+                  {factor.impact > 0 ? "Raised estimate" : "Lowered estimate"}
+                </span>
+              </li>
+            ))}
+          </ul>
         </section>
-      </section>
+      )}
     </main>
   );
 }

@@ -2,12 +2,9 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Link } from '@tanstack/react-router'
 import { useAuthStore } from '../lib/auth'
 import {
-  Brain,
   BarChart3,
-  FlaskConical,
   Users,
   Shield,
-  HeartPulse,
 } from 'lucide-react'
 
 export const Route = createFileRoute('/')({ component: App })
@@ -25,12 +22,11 @@ function App() {
         <div className="pointer-events-none absolute -bottom-20 -right-20 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgba(47,106,74,0.18),transparent_66%)]" />
         <p className="island-kicker mb-3">Academic Intelligence Operating System</p>
         <h1 className="display-title mb-5 max-w-3xl text-4xl leading-[1.02] font-bold tracking-tight text-[var(--sea-ink)] sm:text-6xl">
-          Predict student risk<br />weeks before it happens.
+          See academic risk before End Semester exams
         </h1>
         <p className="mb-8 max-w-2xl text-base text-[var(--sea-ink-soft)] sm:text-lg">
-          AI-OS shifts institutions from reactive grading to a proactive success
-          ecosystem — powered by Academic Digital Twins, explainable AI, and
-          intelligent interventions.
+          Students and staff can review published risk estimates and the academic
+          records that influenced them.
         </p>
         <div className="flex flex-wrap gap-3">
           <Link
@@ -39,48 +35,25 @@ function App() {
           >
             {dashboardLabel}
           </Link>
-          {user && (
-            <Link
-              to="/simulator"
-              className="rounded-full border border-[rgba(23,58,64,0.2)] bg-white/50 px-5 py-2.5 text-sm font-semibold text-[var(--sea-ink)] no-underline transition hover:-translate-y-0.5 hover:border-[rgba(23,58,64,0.35)]"
-            >
-              Try What-If Simulator
-            </Link>
-          )}
         </div>
       </section>
 
       <section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {[
           {
-            icon: <Brain className="h-6 w-6 text-[#4fb8b2]" />,
-            title: 'Academic Digital Twin',
-            desc: 'Multi-modal student representation combining LMS activity, assessments, and engagement signals into a dynamic health score.',
-          },
-          {
             icon: <BarChart3 className="h-6 w-6 text-[#4fb8b2]" />,
-            title: 'Predictive Intelligence',
-            desc: 'End Semester risk estimates with the academic signals that shaped each score.',
-          },
-          {
-            icon: <HeartPulse className="h-6 w-6 text-[#4fb8b2]" />,
-            title: 'Burnout Filter',
-            desc: 'Distinguishes disengagement, conceptual confusion, and cognitive overload for targeted interventions.',
-          },
-          {
-            icon: <FlaskConical className="h-6 w-6 text-[#4fb8b2]" />,
-            title: 'What-If Simulator',
-            desc: 'Students test counterfactual scenarios to see how behaviour changes shift their predicted trajectory.',
+            title: 'End Semester Risk',
+            desc: 'Logistic regression estimates the chance of scoring below the academic support threshold.',
           },
           {
             icon: <Users className="h-6 w-6 text-[#4fb8b2]" />,
-            title: 'Peer Synergy Matching',
-            desc: 'Algorithmic pairing of complementary students for study groups based on skills and schedules.',
+            title: 'Peer Matching',
+            desc: 'Browse suggested study partners and send connection requests.',
           },
           {
             icon: <Shield className="h-6 w-6 text-[#4fb8b2]" />,
-            title: 'Privacy-First RBAC',
-            desc: 'Role-based access control with federated-learning-ready architecture — personal data stays local.',
+            title: 'Role-Based Dashboards',
+            desc: 'Students see their own estimates, and teachers review estimates for their department.',
           },
         ].map(({ icon, title, desc }, index) => (
           <article

@@ -2,7 +2,6 @@ import { Link } from '@tanstack/react-router'
 import {
   BookOpen,
   CheckSquare,
-  Cpu,
   LayoutDashboard,
   Menu,
   MessageSquare,
@@ -135,10 +134,6 @@ export default function Sidebar() {
                       <Trophy className="h-4 w-4" />
                       {!isCollapsed && 'Competitions'}
                     </Link>
-                    <Link to="/simulator" className={navBaseClass} activeProps={{ className: `${navBaseClass} ${navActiveClass}` }}>
-                      <Cpu className="h-4 w-4" />
-                      {!isCollapsed && 'Simulator'}
-                    </Link>
                   </>
                 )}
 
@@ -156,12 +151,6 @@ export default function Sidebar() {
                   </Link>
                 )}
 
-                {user.role === 'advisor' && (
-                  <Link to="/simulator" className={navBaseClass} activeProps={{ className: `${navBaseClass} ${navActiveClass}` }}>
-                    <Cpu className="h-4 w-4" />
-                    {!isCollapsed && 'Simulator'}
-                  </Link>
-                )}
               </>
             )}
           </>
@@ -201,9 +190,6 @@ export default function Sidebar() {
         </Link>
         <Link to="/competitions" className={mobileNavClass} activeProps={{ className: `${mobileNavClass} ${mobileNavActiveClass}` }}>
           <Trophy className="h-4 w-4" /> Compete
-        </Link>
-        <Link to="/simulator" className={mobileNavClass} activeProps={{ className: `${mobileNavClass} ${mobileNavActiveClass}` }}>
-          <Cpu className="h-4 w-4" /> Simulator
         </Link>
       </nav>
     )}

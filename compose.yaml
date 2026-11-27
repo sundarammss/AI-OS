@@ -61,15 +61,6 @@ services:
       backend:
         condition: service_healthy
 
-  beat:
-    <<: *backend-image
-    command: ["celery", "-A", "app.celery_app:celery_app", "beat", "--loglevel=INFO", "--schedule=/tmp/celerybeat-schedule"]
-    environment:
-      REDIS_URL: redis://redis:6379/0
-    depends_on:
-      backend:
-        condition: service_healthy
-
   db:
     image: mysql:8.4
     environment:

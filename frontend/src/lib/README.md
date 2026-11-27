@@ -6,8 +6,8 @@ The `frontend/src/lib` package serves as the core client networking, state persi
 ## Interface
 - **Axios HTTP Client**: `api` instance configured with base URL and interceptors [api.ts:api]
 - **Session State**: `useAuthStore`, `UserRole`, `AuthUser` [auth.ts]
-- **API Fetchers & Mutations**: `fetchDashboardSummary`, `fetchRiskProfile`, `postWhatIf`, `fetchPeerMatches`, `fetchQuizzes`, `submitQuiz`, `createAssignment`, `uploadStudyResource`, `searchStudyResources`, `importYouTubeStudyResource` [api.ts]
-- **TanStack Query Hooks**: `useDashboardSummary`, `useRiskProfile`, `useWhatIfMutation`, `useForumPosts`, `useQuizzes`, `useSubmitQuiz`, `usePeerMatches`, `useAttendance`, `useAssignments`, `useSemanticStudySearch` [hooks.ts]
+- **API Fetchers & Mutations**: `fetchDashboardSummary`, `fetchRiskProfile`, `fetchPeerMatches`, `fetchQuizzes`, `submitQuiz`, `createAssignment`, `uploadStudyResource`, `searchStudyResources`, `importYouTubeStudyResource` [api.ts]
+- **TanStack Query Hooks**: `useDashboardSummary`, `useRiskProfile`, `useForumPosts`, `useQuizzes`, `useSubmitQuiz`, `usePeerMatches`, `useAttendance`, `useAssignments`, `useSemanticStudySearch` [hooks.ts]
 
 ## Invariants
 - Dynamic authentication headers: Axios request interceptor injects `X-User-Role` and `X-User-Id` only when an active user is present in `useAuthStore` [api.ts:api.interceptors.request.use]

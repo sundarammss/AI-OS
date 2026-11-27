@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.models import Admin, CISScore, Course, DashboardSession, Enrollment, Student, Teacher
+from app.models import Admin, Course, DashboardSession, Enrollment, Student, Teacher
 from app.schemas import (
     AcademicRiskOut,
     CohortRiskRow,
@@ -54,13 +54,7 @@ async def dashboard_summary(
         raise HTTPException(status_code=403, detail="Teacher or administrator access is required.")
 
     students = (await db.scalars(students_query)).all()
-    student_ids = [student.id for student in students]
-    risks = await published_risks(db, student_ids)
-    cis_scores = {}
-    if student_ids:
-        cis_scores = dict((await db.execute(
-            select(CISScore.student_id, CISScore.score).where(CISScore.student_id.in_(student_ids))
-        )).all())
+    risks = await published_risks(db, [student.id for student in students])
 
     cohort_risks = [
         CohortRiskRow(
@@ -73,7 +67,6 @@ async def dashboard_summary(
                 if student.batch_start_year and student.batch_end_year else None
             ),
             risk=risks.get(student.id, AcademicRiskOut()),
-            cis_score=cis_scores.get(student.id),
         )
         for student in students
     ]

@@ -158,12 +158,6 @@ class LMSActivityOut(BaseModel):
 
 # ── Risk Profile ──────────────────────────────────────────────────────
 
-class ShapFeature(BaseModel):
-    feature: str
-    value: float
-    impact: float  # SHAP value
-
-
 class RiskContribution(BaseModel):
     feature: str
     impact: float
@@ -171,6 +165,7 @@ class RiskContribution(BaseModel):
 
 class AcademicRiskOut(BaseModel):
     status: Literal["scored", "insufficient_data", "unavailable"] = "unavailable"
+    is_demo: bool = False
     probability: float | None = None
     support_threshold: float | None = None
     exam_date: date | None = None
@@ -183,34 +178,20 @@ class RiskProfileOut(BaseModel):
     student_id: int
     student_name: str
     risk: AcademicRiskOut
-    cis_score: float | None = None
-
-
-# ── What-If Simulator ─────────────────────────────────────────────────
-
-class WhatIfRequest(BaseModel):
-    attendance_change_pct: float = 0.0
-    study_hours_change: float = 0.0
-    assignment_completion_change_pct: float = 0.0
-    forum_participation_change: int = 0
-
-
-class WhatIfResponse(BaseModel):
-    student_id: int
-    current_risk: float
-    projected_risk: float
-    current_predicted_grade: float
-    projected_predicted_grade: float
-    factors: list[ShapFeature]
 
 
 # ── Peer Matching ─────────────────────────────────────────────────────
 
+class SharedPeerCourse(BaseModel):
+    course_code: str
+    course_title: str
+    semester: str
+
+
 class PeerMatch(BaseModel):
     peer_id: int
     peer_name: str
-    compatibility_score: float
-    complementary_strengths: list[str]
+    shared_courses: list[SharedPeerCourse]
 
 
 class PeerMatchResponse(BaseModel):
@@ -227,7 +208,6 @@ class CohortRiskRow(BaseModel):
     section: str | None
     batch: str | None
     risk: AcademicRiskOut
-    cis_score: float | None = None
 
 
 class CourseDifficultyRow(BaseModel):

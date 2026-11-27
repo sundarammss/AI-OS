@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.ml.risk_data import LEAD_DAYS
+from app.ml.risk_data import DEMO_TERM_PREFIX, LEAD_DAYS
 from app.models import AcademicRiskPrediction
 from app.schemas import AcademicRiskOut
 
@@ -32,6 +32,7 @@ async def published_risks(db: AsyncSession, student_ids: list[int]) -> dict[int,
     return {
         row.student_id: AcademicRiskOut(
             status="scored" if row.probability is not None else "insufficient_data",
+            is_demo=row.term_id.startswith(DEMO_TERM_PREFIX),
             probability=row.probability,
             support_threshold=row.support_threshold,
             exam_date=row.exam_date,

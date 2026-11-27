@@ -4,6 +4,7 @@
 The `backend/app/services` package implements foundational domain services, external system integrations, and background pipeline dispatchers for AI-OS. It encapsulates vector embeddings management via ChromaDB, multi-format text extraction (PDF, DOCX, TXT), S3-compatible Garage object storage abstraction with collision-resistant key generation, Celery background queue dispatchers, study streak gamification calculations, and YouTube playlist/video transcript extraction with semantic chunking.
 
 ## Interface
+- **Peer Matching** recommends up to five classmates based on distinct courses shared in the same recorded term. Each suggestion includes the matching course codes, titles, and terms. Candidates with equal course counts are ordered by student ID. Blocks, pending or accepted requests, and existing conversations exclude the pair in either direction. [peer_matching.py](./peer_matching.py)
 - **Vector Embedding Service**: `index_study_resource(resource_id, document, metadata)`, `remove_study_resource(resource_id)`, `semantic_search_resources(query, top_k=8, subject=None) -> list[dict]` [embedding_service.py]
 - **Document Text Extractor**: `extract_text_from_file(file_path: str | Path) -> str` [file_parser.py]
 - **Object Storage Service**: `ObjectStorage`, `generate_object_key(prefix, original_filename, suffix) -> str`, `content_disposition(filename: str) -> str`, `stream_reader(response, chunk_size=65536)`, `get_storage() -> ObjectStorage`, `build_storage_from_env() -> ObjectStorage` [object_storage.py]

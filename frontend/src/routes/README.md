@@ -1,7 +1,7 @@
 # Application Route Views & Page Controllers
 
 ## Overview
-The `frontend/src/routes` package defines the primary route tree, layout document, and view controllers for the AI-OS user interface using TanStack Router. It provides role-scoped pages for student learning, peer networking, chat messaging, assignments and quizzes, study resource discovery, predictive intelligence simulation, and teacher management portals.
+The `frontend/src/routes` package defines the primary route tree, layout document, and view controllers for the AI-OS user interface using TanStack Router. It provides role-scoped pages for student learning, peer networking, chat messaging, assignments and quizzes, study resource discovery, published End Semester risk estimates, and teacher management portals.
 
 ## Interface
 - **Root Document & Shell**: `__root.tsx:Route` (HTML structure, theme script injection, and global `AuthGate`)
@@ -13,11 +13,10 @@ The `frontend/src/routes` package defines the primary route tree, layout documen
   - `dashboard.tsx:Route` - Risk overview, academic health indicators, and cohort analytics
   - `tasks.tsx:Route` - Tabbed view managing interactive quizzes and assignment submissions
   - `resources.tsx:Route` - Semantic study resource search, YouTube RAG import, and downloads
-  - `peers.tsx:Route` - Peer synergy matching, compatibility scores, and request dispatch
+  - [Peer Matching](./peers.tsx) shows shared courses and terms, lets students send connection requests, and gives staff a view of existing connections.
   - `chat.tsx:Route` - Direct peer messaging, file attachments, and blocking controls
   - `forum.tsx:Route` - Discussion forum threads and reply interactions
   - `competitions.tsx:Route` - Extracurricular achievement logging and proof review
-  - `simulator.tsx:Route` - Counterfactual what-if simulation parameters and projected grades
   - `portal.tsx:Route` - Teacher advisor operations (exam marks, attendance logging, course unit materials)
   - `quizzes.tsx:Route` - Convenience route redirecting to `/tasks`
 - **Subdirectories**:

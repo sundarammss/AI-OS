@@ -23,14 +23,9 @@ export default api;
 
 // ── Types ────────────────────────────────────────────────────────────
 
-export interface ShapFeature {
-  feature: string;
-  value: number;
-  impact: number;
-}
-
 export interface AcademicRisk {
   status: "scored" | "insufficient_data" | "unavailable";
+  is_demo: boolean;
   probability: number | null;
   support_threshold: number | null;
   exam_date: string | null;
@@ -43,7 +38,6 @@ export interface RiskProfile {
   student_id: number;
   student_name: string;
   risk: AcademicRisk;
-  cis_score: number | null;
 }
 
 export interface CohortRiskRow {
@@ -53,7 +47,6 @@ export interface CohortRiskRow {
   section: string | null;
   batch: string | null;
   risk: AcademicRisk;
-  cis_score: number | null;
 }
 
 export interface CourseDifficultyRow {
@@ -77,35 +70,6 @@ export interface StudyStreakOut {
   current_streak: number;
   longest_streak: number;
   last_activity_date: string | null;
-}
-
-export interface WhatIfRequest {
-  attendance_change_pct: number;
-  study_hours_change: number;
-  assignment_completion_change_pct: number;
-  forum_participation_change: number;
-}
-
-export interface WhatIfResponse {
-  student_id: number;
-  current_risk: number;
-  projected_risk: number;
-  current_predicted_grade: number;
-  projected_predicted_grade: number;
-  factors: ShapFeature[];
-}
-
-export interface StudentOut {
-  id: number;
-  first_name: string;
-  last_name: string;
-  email: string;
-  phone: string | null;
-  department: string | null;
-  section: string | null;
-  batch_start_year: number | null;
-  batch_end_year: number | null;
-  created_at: string;
 }
 
 export interface StudentNotificationOut {
@@ -136,11 +100,6 @@ export const fetchMyStudyStreak = async (): Promise<StudyStreakOut> => {
   return data;
 };
 
-export const fetchStudents = async (): Promise<StudentOut[]> => {
-  const { data } = await api.get("/api/v1/students/");
-  return data;
-};
-
 export const fetchStudentNotifications = async (): Promise<
   StudentNotificationOut[]
 > => {
@@ -166,24 +125,16 @@ export const fetchRiskProfile = async (
   return data;
 };
 
-export const postWhatIf = async (
-  studentId: number,
-  payload: WhatIfRequest
-): Promise<WhatIfResponse> => {
-  const { data } = await api.post(
-    `/api/v1/students/${studentId}/what-if`,
-    payload
-  );
-  return data;
-};
-
 // ── Peer Matching Types ──────────────────────────────────────────────
 
 export interface PeerMatch {
   peer_id: number;
   peer_name: string;
-  compatibility_score: number;
-  complementary_strengths: string[];
+  shared_courses: {
+    course_code: string;
+    course_title: string;
+    semester: string;
+  }[];
 }
 
 export interface PeerMatchResponse {
@@ -412,11 +363,6 @@ export const sendPeerRequest = async (toStudentId: number): Promise<{ id: number
 
 export const fetchIncomingRequests = async (): Promise<PeerRequestOut[]> => {
   const { data } = await api.get("/api/v1/peer-requests/incoming");
-  return data;
-};
-
-export const fetchOutgoingRequests = async (): Promise<PeerRequestOut[]> => {
-  const { data } = await api.get("/api/v1/peer-requests/outgoing");
   return data;
 };
 

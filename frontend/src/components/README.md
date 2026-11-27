@@ -13,7 +13,7 @@ The `frontend/src/components` package provides shared layout, responsive navigat
 - Role-based navigation visibility:
   - Admin: displays `/admin/dashboard` (Students) and `/admin/teachers` (Teachers) [Sidebar.tsx:Sidebar]
   - Advisor: displays `/dashboard` and `/portal` [Sidebar.tsx:Sidebar]
-  - Student: displays `/dashboard`, `/tasks`, `/resources`, `/peers`, `/chat`, `/forum`, `/competitions`, and `/simulator` [Sidebar.tsx:Sidebar]
+  - Student: displays `/dashboard`, `/tasks`, `/resources`, `/peers`, `/chat`, `/forum`, and `/competitions` [Sidebar.tsx:Sidebar]
 - Mobile navigation bar: renders fixed bottom navigation (`<nav aria-label="Student navigation">`) on viewport width `< lg` specifically when `user.role === 'student'` [Sidebar.tsx:Sidebar]
 - Theme mode cycle: cycles sequentially across `light` -> `dark` -> `auto` -> `light`; automatically syncs with system media query `(prefers-color-scheme: dark)` when in `auto` mode [ThemeToggle.tsx:ThemeToggle]
 

@@ -14,7 +14,7 @@ from sqlalchemy.dialects.mysql import insert
 from sqlalchemy.orm import Session
 
 from app.database import sync_session
-from app.ml.risk_data import DEMO_EMAILS, OfficialOutcome, Snapshot, TermRoster, capture_snapshot
+from app.ml.risk_data import DEMO_EMAILS, DEMO_TERM_PREFIX, OfficialOutcome, Snapshot, TermRoster, capture_snapshot
 from app.ml.risk_model import RiskModel, train
 from app.models import AcademicRiskPrediction, Admin, Student, Teacher
 from app.security import verify_password
@@ -28,9 +28,8 @@ def write_new(path: Path, content: str) -> None:
 
 
 def publish(db: Session, snapshot: Snapshot, model: RiskModel, now: datetime) -> int:
-    expires_at = snapshot.starts_at(snapshot.exam_date)
-    if not model.evaluated_through < snapshot.snapshot_at <= now < expires_at:
-        raise ValueError("Publish an unexpired cutoff snapshot captured after the model evaluation outcomes were known.")
+    if snapshot.term_id.startswith(DEMO_TERM_PREFIX):
+        raise ValueError("The demo term prefix is reserved for seeded estimates.")
 
     for account, demo_accounts in ((Teacher, DEMO_TEACHERS), (Admin, DEMO_ADMINS)):
         hashes = db.scalars(select(account.password_hash).where(
@@ -43,6 +42,14 @@ def publish(db: Session, snapshot: Snapshot, model: RiskModel, now: datetime) ->
     students = dict(db.execute(select(Student.id, Student.email).where(Student.id.in_(ids))).all())
     if len(ids) != len(students) or any(email.casefold() in DEMO_EMAILS for email in students.values()):
         raise ValueError("The snapshot roster contains unknown or demo students.")
+
+    return store_predictions(db, snapshot, model, now)
+
+
+def store_predictions(db: Session, snapshot: Snapshot, model: RiskModel, now: datetime) -> int:
+    expires_at = snapshot.starts_at(snapshot.exam_date)
+    if not model.evaluated_through < snapshot.snapshot_at <= now < expires_at:
+        raise ValueError("Publish an unexpired cutoff snapshot captured after the model evaluation outcomes were known.")
 
     rows = []
     for row in snapshot.rows:
@@ -92,6 +99,8 @@ def main() -> None:
             if args.model.resolve() == args.report.resolve() or args.model.exists() or args.report.exists():
                 raise ValueError("Choose distinct new output files for the model and report.")
             snapshots = [Snapshot.model_validate_json(path.read_bytes()) for path in args.snapshots]
+            if any(snapshot.term_id.startswith(DEMO_TERM_PREFIX) for snapshot in snapshots):
+                raise ValueError("Train the live model with verified terms only.")
             outcomes = TypeAdapter(list[OfficialOutcome]).validate_json(args.outcomes.read_bytes())
             model, report = train(snapshots, outcomes, args.support_threshold, args.review_capacity, now)
             write_new(args.report, json.dumps(report, indent=2))

@@ -20,7 +20,6 @@ import { Route as PeersRouteImport } from './routes/peers'
 import { Route as PortalRouteImport } from './routes/portal'
 import { Route as QuizzesRouteImport } from './routes/quizzes'
 import { Route as ResourcesRouteImport } from './routes/resources'
-import { Route as SimulatorRouteImport } from './routes/simulator'
 import { Route as TasksRouteImport } from './routes/tasks'
 import { Route as AdminDashboardRouteImport } from './routes/admin/dashboard'
 import { Route as AdminTeachersRouteImport } from './routes/admin/teachers'
@@ -82,11 +81,6 @@ const ResourcesRoute = ResourcesRouteImport.update({
   path: '/resources',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SimulatorRoute = SimulatorRouteImport.update({
-  id: '/simulator',
-  path: '/simulator',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const TasksRoute = TasksRouteImport.update({
   id: '/tasks',
   path: '/tasks',
@@ -125,7 +119,6 @@ export interface FileRoutesByFullPath {
   '/portal': typeof PortalRoute
   '/quizzes': typeof QuizzesRoute
   '/resources': typeof ResourcesRoute
-  '/simulator': typeof SimulatorRoute
   '/tasks': typeof TasksRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/teachers': typeof AdminTeachersRouteWithChildren
@@ -144,7 +137,6 @@ export interface FileRoutesByTo {
   '/portal': typeof PortalRoute
   '/quizzes': typeof QuizzesRoute
   '/resources': typeof ResourcesRoute
-  '/simulator': typeof SimulatorRoute
   '/tasks': typeof TasksRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/teachers': typeof AdminTeachersRouteWithChildren
@@ -164,7 +156,6 @@ export interface FileRoutesById {
   '/portal': typeof PortalRoute
   '/quizzes': typeof QuizzesRoute
   '/resources': typeof ResourcesRoute
-  '/simulator': typeof SimulatorRoute
   '/tasks': typeof TasksRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/admin/teachers': typeof AdminTeachersRouteWithChildren
@@ -185,7 +176,6 @@ export interface FileRouteTypes {
     | '/portal'
     | '/quizzes'
     | '/resources'
-    | '/simulator'
     | '/tasks'
     | '/admin/dashboard'
     | '/admin/teachers'
@@ -204,7 +194,6 @@ export interface FileRouteTypes {
     | '/portal'
     | '/quizzes'
     | '/resources'
-    | '/simulator'
     | '/tasks'
     | '/admin/dashboard'
     | '/admin/teachers'
@@ -223,7 +212,6 @@ export interface FileRouteTypes {
     | '/portal'
     | '/quizzes'
     | '/resources'
-    | '/simulator'
     | '/tasks'
     | '/admin/dashboard'
     | '/admin/teachers'
@@ -243,7 +231,6 @@ export interface RootRouteChildren {
   PortalRoute: typeof PortalRoute
   QuizzesRoute: typeof QuizzesRoute
   ResourcesRoute: typeof ResourcesRoute
-  SimulatorRoute: typeof SimulatorRoute
   TasksRoute: typeof TasksRoute
   AdminDashboardRoute: typeof AdminDashboardRoute
   AdminTeachersRoute: typeof AdminTeachersRouteWithChildren
@@ -329,13 +316,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResourcesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/simulator': {
-      id: '/simulator'
-      path: '/simulator'
-      fullPath: '/simulator'
-      preLoaderRoute: typeof SimulatorRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/tasks': {
       id: '/tasks'
       path: '/tasks'
@@ -398,7 +378,6 @@ const rootRouteChildren: RootRouteChildren = {
   PortalRoute: PortalRoute,
   QuizzesRoute: QuizzesRoute,
   ResourcesRoute: ResourcesRoute,
-  SimulatorRoute: SimulatorRoute,
   TasksRoute: TasksRoute,
   AdminDashboardRoute: AdminDashboardRoute,
   AdminTeachersRoute: AdminTeachersRouteWithChildren,

@@ -13,7 +13,6 @@ dependencies = [
     "fastapi-mail>=1.6.2",
     "fastapi[standard]>=0.133.0",
     "minio>=7.2.20",
-    "networkx>=3.6.1",
     "numpy>=2.4.2",
     "pandas>=3.0.1",
     "pydantic>=2.12.5",

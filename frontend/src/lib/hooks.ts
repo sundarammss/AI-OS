@@ -9,11 +9,9 @@ import {
 import {
   fetchDashboardSummary,
   fetchMyStudyStreak,
-  fetchStudents,
   fetchStudentNotifications,
   markStudentNotificationsSeen,
   fetchRiskProfile,
-  postWhatIf,
   fetchForumPosts,
   fetchForumPost,
   createForumPost,
@@ -28,7 +26,6 @@ import {
   fetchPeerMatches,
   sendPeerRequest,
   fetchIncomingRequests,
-  fetchOutgoingRequests,
   acceptPeerRequest,
   rejectPeerRequest,
   fetchConversations,
@@ -78,11 +75,8 @@ import {
   type ExamMarkUpdate,
   type DashboardSummary,
   type StudyStreakOut,
-  type StudentOut,
   type StudentNotificationOut,
   type RiskProfile,
-  type WhatIfRequest,
-  type WhatIfResponse,
   type ForumPostOut,
   type ForumPostDetail,
   type ForumPostCreate,
@@ -124,14 +118,6 @@ export function useMyStudyStreak(): UseQueryResult<StudyStreakOut> {
   });
 }
 
-export function useStudents(): UseQueryResult<StudentOut[]> {
-  return useQuery({
-    queryKey: ["students"],
-    queryFn: fetchStudents,
-    staleTime: 60_000,
-  });
-}
-
 export function useStudentNotifications(enabled = true): UseQueryResult<StudentNotificationOut[]> {
   return useQuery({
     queryKey: ["student-notifications"],
@@ -161,16 +147,6 @@ export function useRiskProfile(
     enabled: studentId !== null,
     gcTime: 0,
     retry: false,
-  });
-}
-
-export function useWhatIfMutation(): UseMutationResult<
-  WhatIfResponse,
-  Error,
-  { studentId: number; payload: WhatIfRequest }
-> {
-  return useMutation({
-    mutationFn: ({ studentId, payload }) => postWhatIf(studentId, payload),
   });
 }
 
@@ -252,7 +228,8 @@ export function usePeerMatches(studentId: number | null): UseQueryResult<PeerMat
     queryKey: ["peer-matches", studentId],
     queryFn: () => fetchPeerMatches(studentId!),
     enabled: studentId !== null,
-    staleTime: 60_000,
+    gcTime: 0,
+    retry: false,
   });
 }
 
@@ -266,20 +243,13 @@ export function useIncomingRequests(): UseQueryResult<PeerRequestOut[]> {
   });
 }
 
-export function useOutgoingRequests(): UseQueryResult<PeerRequestOut[]> {
-  return useQuery({
-    queryKey: ["peer-requests", "outgoing"],
-    queryFn: fetchOutgoingRequests,
-    staleTime: 10_000,
-  });
-}
-
 export function useSendPeerRequest() {
   const qc = useQueryClient();
   return useMutation<{ id: number; status: string }, Error, number>({
     mutationFn: sendPeerRequest,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["peer-requests"] });
+      return qc.invalidateQueries({ queryKey: ["peer-matches"] });
     },
   });
 }
@@ -291,6 +261,7 @@ export function useAcceptPeerRequest() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["peer-requests"] });
       qc.invalidateQueries({ queryKey: ["conversations"] });
+      qc.invalidateQueries({ queryKey: ["peer-matches"] });
     },
   });
 }
@@ -301,6 +272,7 @@ export function useRejectPeerRequest() {
     mutationFn: rejectPeerRequest,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["peer-requests"] });
+      qc.invalidateQueries({ queryKey: ["peer-matches"] });
     },
   });
 }
@@ -352,6 +324,7 @@ export function useBlockPeer() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["conversations"] });
       qc.invalidateQueries({ queryKey: ["blocked-peers"] });
+      qc.invalidateQueries({ queryKey: ["peer-matches"] });
     },
   });
 }
@@ -363,6 +336,7 @@ export function useUnblockPeer() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["conversations"] });
       qc.invalidateQueries({ queryKey: ["blocked-peers"] });
+      qc.invalidateQueries({ queryKey: ["peer-matches"] });
     },
   });
 }

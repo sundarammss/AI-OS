@@ -55,7 +55,7 @@ async def require_dashboard_session(
         if session and session.expires_at.replace(tzinfo=timezone.utc) > datetime.now(timezone.utc):
             return session
     raise HTTPException(
-        status_code=401, detail="Sign in again to view academic risk.",
+        status_code=401, detail="Sign in again to continue.",
         headers={"WWW-Authenticate": "Bearer"},
     )
 

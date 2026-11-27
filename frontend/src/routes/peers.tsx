@@ -1,142 +1,57 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { usePeerMatches, useSendPeerRequest, useOutgoingRequests, usePeerConnections } from "../lib/hooks";
+import { usePeerMatches, useSendPeerRequest, usePeerConnections } from "../lib/hooks";
 import { useAuthStore } from "../lib/auth";
 import { useState } from "react";
-import { UserPlus, Check, Users, Link2 } from "lucide-react";
+import { UserPlus, Users, Link2 } from "lucide-react";
+import { isAxiosError } from "axios";
 import type { PeerMatch } from "../lib/api";
 
 export const Route = createFileRoute("/peers")({
   component: PeersPage,
 });
 
-/* ------------------------------------------------------------------ */
-/*  Strength badge colour                                             */
-/* ------------------------------------------------------------------ */
-const strengthColours: Record<string, string> = {
-  "quantitative-reasoning": "border border-[var(--chip-line)] bg-[var(--chip-bg)] text-[var(--sea-ink)]",
-  writing: "border border-[var(--chip-line)] bg-primary-fixed text-on-primary-fixed",
-  "time-management": "border border-[rgba(0,150,104,0.24)] bg-[rgba(0,150,104,0.12)] text-[var(--lagoon-deep)]",
-  "critical-thinking": "border border-[rgba(143,71,0,0.24)] bg-[rgba(255,183,132,0.28)] text-[var(--color-tertiary)]",
-  "lab-skills": "border border-outline-variant bg-surface-container text-on-surface",
-  presentation: "border border-[var(--chip-line)] bg-secondary-container text-on-secondary-fixed",
-  coding: "border border-[rgba(0,150,104,0.24)] bg-[rgba(0,150,104,0.12)] text-[var(--lagoon-deep)]",
-  "research-methodology": "border border-[var(--chip-line)] bg-primary-fixed text-on-primary-fixed",
-};
-
-function badgeClass(strength: string) {
-  return strengthColours[strength] ?? "border border-[var(--chip-line)] bg-[var(--chip-bg)] text-[var(--sea-ink)]";
-}
-
-/* ------------------------------------------------------------------ */
-/*  Compatibility bar                                                 */
-/* ------------------------------------------------------------------ */
-function CompatibilityBar({ score }: { score: number }) {
-  const pct = Math.round(score * 100);
-  const colour =
-    pct >= 80
-      ? "bg-[var(--lagoon)]"
-      : pct >= 60
-        ? "bg-[var(--color-tertiary-fixed-dim)]"
-        : "bg-error";
-
-  return (
-    <div className="flex items-center gap-3 w-full">
-      <div className="flex-1 h-3 rounded-full bg-[var(--progress-track)] overflow-hidden">
-        <div
-          className={`h-full rounded-full transition-all duration-500 ${colour}`}
-          style={{ width: `${pct}%` }}
-        />
-      </div>
-      <span className="text-sm font-semibold tabular-nums w-12 text-right">
-        {pct}%
-      </span>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/*  Peer card                                                         */
-/* ------------------------------------------------------------------ */
 function PeerCard({
   match,
-  rank,
-  sentIds,
+  disabled,
+  sending,
   onConnect,
 }: {
   match: PeerMatch;
-  rank: number;
-  sentIds: Set<number>;
+  disabled: boolean;
+  sending: boolean;
   onConnect: (peerId: number) => void;
 }) {
-  const alreadySent = sentIds.has(match.peer_id);
-
   return (
-    <div className="rounded-xl border border-[var(--line)] bg-[var(--island-bg)] p-5 shadow-sm hover:shadow-md transition-shadow">
-      <div className="flex items-start justify-between mb-3">
-        <div className="flex items-center gap-3">
-          <span className="flex items-center justify-center w-9 h-9 rounded-full border border-outline-variant bg-primary-fixed text-on-primary-fixed font-bold text-sm">
-            #{rank}
-          </span>
-          <div>
-            <h3 className="font-semibold text-[var(--sea-ink)]">
-              {match.peer_name}
-            </h3>
-            <p className="text-xs text-[var(--sea-ink-soft)]">
-              Student ID: {match.peer_id}
-            </p>
-          </div>
-        </div>
+    <article className="rounded-xl border border-[var(--line)] bg-[var(--island-bg)] p-5 shadow-sm">
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <h2 className="font-semibold text-[var(--sea-ink)]">{match.peer_name}</h2>
         <button
+          type="button"
           onClick={() => onConnect(match.peer_id)}
-          disabled={alreadySent}
-          title={alreadySent ? "Request sent" : "Send connection request"}
-          className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-            alreadySent
-              ? "cursor-default border border-[rgba(0,150,104,0.26)] bg-[rgba(0,150,104,0.12)] text-[var(--lagoon-deep)]"
-              : "bg-primary text-on-primary hover:bg-primary-container"
-          }`}
+          disabled={disabled}
+          aria-label={`Connect with ${match.peer_name}`}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-on-primary hover:bg-primary-container disabled:opacity-60"
         >
-          {alreadySent ? (
-            <>
-              <Check className="h-3.5 w-3.5" /> Sent
-            </>
-          ) : (
-            <>
-              <UserPlus className="h-3.5 w-3.5" /> Connect
-            </>
-          )}
+          <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+          {sending ? "Sending…" : "Connect"}
         </button>
       </div>
 
-      <div className="mb-4">
-        <p className="text-xs uppercase tracking-wider text-[var(--sea-ink-soft)] mb-1">
-          Compatibility
-        </p>
-        <CompatibilityBar score={match.compatibility_score} />
-      </div>
-
-      <div>
-        <p className="text-xs uppercase tracking-wider text-[var(--sea-ink-soft)] mb-2">
-          Complementary Strengths
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {match.complementary_strengths.map((s) => (
-            <span
-              key={s}
-              className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-medium ${badgeClass(s)}`}
-            >
-              {s.replace(/-/g, " ")}
+      <p className="mb-2 text-sm font-medium text-[var(--sea-ink-soft)]">Shared courses</p>
+      <ul className="divide-y divide-[var(--line)]">
+        {match.shared_courses.map((course) => (
+          <li key={`${course.course_code}:${course.semester}`} className="py-2 text-sm">
+            <span className="font-medium text-[var(--sea-ink)]">{course.course_title}</span>
+            <span className="block text-xs text-[var(--sea-ink-soft)]">
+              {course.course_code} · {course.semester}
             </span>
-          ))}
-        </div>
-      </div>
-    </div>
+          </li>
+        ))}
+      </ul>
+    </article>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  Page                                                              */
-/* ------------------------------------------------------------------ */
 function PeersPage() {
   const user = useAuthStore((s) => s.user);
   const isStudent = user?.role === "student";
@@ -243,16 +158,11 @@ function TeacherConnectionsView() {
 /* ------------------------------------------------------------------ */
 function StudentPeerMatchView() {
   const user = useAuthStore((s) => s.user);
+  const logout = useAuthStore((s) => s.logout);
 
   const { data: result, isLoading, isError, error } = usePeerMatches(user?.id ?? null);
-  const { data: outgoing } = useOutgoingRequests();
   const sendRequestMutation = useSendPeerRequest();
-
-  const sentIds = new Set<number>(
-    (outgoing ?? [])
-      .filter((r) => r.status === "pending" || r.status === "accepted")
-      .map((r) => r.to_student_id)
-  );
+  const needsSignIn = isAxiosError(error) && error.response?.status === 401;
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10">
@@ -260,36 +170,50 @@ function StudentPeerMatchView() {
         Peer Matching
       </h1>
       <p className="text-[var(--sea-ink-soft)] mb-8">
-        Discover study partners whose strengths complement yours for maximum
-        academic synergy.
+        Find study partners who took the same courses in the same term.
       </p>
 
       {isLoading && (
-        <div className="flex items-center justify-center py-20">
+        <div role="status" className="flex items-center justify-center py-20">
+          <span className="sr-only">Loading peer matches…</span>
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-500 border-t-transparent" />
         </div>
       )}
 
       {isError && (
-        <div className="rounded-lg bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 p-4 text-red-700 dark:text-red-300">
-          {(error as Error).message}
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300">
+          {needsSignIn ? (
+            <button type="button" onClick={logout} className="underline">Sign in again to view your peer matches.</button>
+          ) : "We couldn’t load your peer matches."}
         </div>
       )}
 
       {sendRequestMutation.isError && (
-        <div className="mb-4 rounded-lg bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 p-3 text-sm text-red-700 dark:text-red-300">
-          {(sendRequestMutation.error as Error).message}
-        </div>
+        <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300">
+          {isAxiosError<{ detail?: string }>(sendRequestMutation.error)
+            ? sendRequestMutation.error.response?.data?.detail ?? "We couldn’t send the connection request."
+            : "We couldn’t send the connection request."}
+        </p>
       )}
 
-      {result && (
+      {sendRequestMutation.isSuccess && (
+        <p role="status" className="mb-4 text-sm text-[var(--sea-ink)]">Connection request sent.</p>
+      )}
+
+      {result?.matches.length === 0 && (
+        <p className="rounded-xl border border-dashed border-[var(--line)] p-8 text-center text-[var(--sea-ink-soft)]">
+          No available classmates share your recorded courses and terms yet.
+        </p>
+      )}
+
+      {!!result?.matches.length && (
         <div className="grid gap-5 sm:grid-cols-2">
-          {result.matches.map((m, i) => (
+          {result.matches.map((match) => (
             <PeerCard
-              key={m.peer_id}
-              match={m}
-              rank={i + 1}
-              sentIds={sentIds}
+              key={match.peer_id}
+              match={match}
+              disabled={sendRequestMutation.isPending}
+              sending={sendRequestMutation.isPending && sendRequestMutation.variables === match.peer_id}
               onConnect={(peerId) => sendRequestMutation.mutate(peerId)}
             />
           ))}
