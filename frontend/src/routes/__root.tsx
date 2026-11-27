@@ -334,8 +334,11 @@ function AuthGate({ children }: { children: React.ReactNode }) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
                     setOpenProfile(false)
+                    if (useAuthStore.getState().user?.access_token) {
+                      await api.post('/api/v1/auth/logout', undefined, { timeout: 2000 }).catch(() => {})
+                    }
                     logout()
                     // Clear persisted auth and hard redirect so no app-shell state survives.
                     window.localStorage.removeItem('aios-auth')

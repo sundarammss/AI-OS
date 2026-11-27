@@ -140,6 +140,7 @@ function AdminStudentProfile() {
         section: data.section ?? "",
         batch_start_year: data.batch_start_year,
         batch_end_year: data.batch_end_year,
+        leetcode_id: data.leetcode_id ?? "",
       });
       setEditMode(false);
       setSuccess("Student profile updated successfully.");

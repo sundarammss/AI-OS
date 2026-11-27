@@ -1,92 +1,28 @@
-# SDG Hackathon Project
+# AI-OS (Academic Intelligence Operating System) Blueprint
 
-## Overview
+## System Overview
+AI-OS (developed for the SDG Hackathon finals) is an institutional platform designed to shift academic ecosystems from reactive grading to proactive student success. Combining Academic Digital Twins, explainable AI (SHAP attributions), collaborative network analytics (Collaborative Interaction Score / CIS), and adaptive interventions, the platform identifies academic risk weeks before it manifests and enables proactive advisor and peer support.
 
-This is a project developed for the SDG (Sustainable Development Goals) Hackathon finals. The project combines multiple technologies to create a comprehensive solution addressing sustainable development challenges.
+The system architecture separates concerns into a high-performance Python/FastAPI backend kernel and a responsive React 19 / TanStack single-page frontend.
 
-## Tech Stack
+## Subdirectories & System Boundaries
+- **[Backend](./backend/README.md)**: FastAPI REST API service, SQLAlchemy asynchronous ORM, Alembic schema migrations, ChromaDB vector indexing, Celery background tasks, and Garage S3 object storage integration.
+- **[Frontend](./frontend/README.md)**: TanStack Start / Vite React client application, file-based routing controllers, Zustand authentication persistence, and Tailwind CSS design system.
 
-- **TypeScript** (59.1%) - Core application logic and type-safe development
-- **Python** (39.5%) - Data processing and backend services
-- **CSS** (1.3%) - Styling and user interface
-- **Mako** (0.1%) - Template rendering
+## Global Invariants
+- **Role-Based Access Boundaries**: User identity and role claims (`student`, `advisor`, `admin`) are injected via Axios client request headers (`X-User-Role`, `X-User-Id`) and strictly verified by backend RBAC middleware (`require_role`) across all sensitive API routes.
+- **Department-Scoped Data Isolation**: Students, advisors, and curricular materials are partitioned by academic department. Students only access courses, quizzes, and assignments matching their registered department; advisors are restricted to their assigned department cohort.
+- **Document Storage & File Integrity**: Binary files (assignment submissions, course unit materials, study resources) are decoupled from the relational database and stored in S3-compatible Garage storage using randomized collision-resistant keys with SHA-256 verification.
+- **Network Graph Metric Normalization**: Collaborative Interaction Scores (CIS) model forum discussions, peer chats, and assignment help as a directed graph, computing PageRank and degree centralities bounded in range `[0.0, 100.0]`.
+- **Idempotency & Reversibility**: Database migrations via Alembic provide reversible `upgrade()` and `downgrade()` transitions; operational scripts and seed routines verify existing records before inserting to prevent duplication.
 
-## Features
+## Global Side Effects
+- **MySQL Relational Database**: Persistent transactional storage for students, teachers, admins, courses, quizzes, assignments, exam marks, and attendance logs.
+- **Garage S3 Object Storage**: Remote binary storage for uploaded assignment submissions, course unit notes, and learning resources.
+- **ChromaDB Vector Store**: Persistent local vector collection (`study_resources`) used for semantic document search and YouTube transcript retrieval.
+- **Redis & Celery Task Queue**: Background workers executing asynchronous resource embedding tasks, YouTube transcript ingestion, and periodic 6-hour CIS score graph recomputations.
+- **Client Browser LocalStorage**: Persists active session tokens under `'aios-auth'`, sidebar toggle state under `'aios-sidebar-collapsed'`, and color mode under `'theme'`.
 
-- Sustainable development goal tracking and monitoring
-- Data-driven insights and analytics
-- User-friendly interface for goal management
-- Backend services for data processing
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js and npm (for TypeScript/JavaScript components)
-- Python 3.x (for Python components)
-- Git
-
-### Installation
-
-1. Clone the repository:
-```bash
-git clone https://github.com/sundarammss/SDGhackathon.git
-cd SDGhackathon
-```
-
-2. Install dependencies:
-
-For Node.js/TypeScript:
-```bash
-npm install
-```
-
-For Python:
-```bash
-pip install -r requirements.txt
-```
-
-### Development
-
-To run the project in development mode:
-
-```bash
-npm start
-```
-
-### Building
-
-To build the project for production:
-
-```bash
-npm run build
-```
-
-## Project Structure
-
-```
-SDGhackathon/
-├── src/                 # Source code
-├── public/              # Static assets
-├── styles/              # CSS files
-├── backend/             # Python backend services
-├── requirements.txt     # Python dependencies
-├── package.json         # Node.js dependencies
-└── README.md           # This file
-```
-
-## Contributing
-
-Contributions are welcome! Please feel free to submit pull requests or open issues for bugs and feature requests.
-
-## License
-
-This project is open source and available under the MIT License.
-
-## Contact
-
-For more information about this project, please contact the repository maintainer.
-
----
-
-**Built for the SDG Hackathon Finals**
+## System Verification
+- **Backend Verification**: Run `pytest` within `backend/`
+- **Frontend Verification**: Run `vitest run` within `frontend/`

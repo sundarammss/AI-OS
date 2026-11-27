@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime
 
 import pytest
@@ -131,8 +132,7 @@ class _FakeScore:
         self.computed_at = datetime.utcnow()
 
 
-@pytest.mark.asyncio
-async def test_get_scores_endpoint_returns_list():
+async def _check_get_scores_endpoint_returns_list():
     app = FastAPI()
     app.include_router(cis_router.router)
 
@@ -150,8 +150,11 @@ async def test_get_scores_endpoint_returns_list():
     assert isinstance(response.json(), list)
 
 
-@pytest.mark.asyncio
-async def test_get_student_endpoint_top_collaborators(monkeypatch):
+def test_get_scores_endpoint_returns_list():
+    asyncio.run(_check_get_scores_endpoint_returns_list())
+
+
+async def _check_get_student_endpoint_top_collaborators(monkeypatch):
     app = FastAPI()
     app.include_router(cis_router.router)
 
@@ -178,8 +181,11 @@ async def test_get_student_endpoint_top_collaborators(monkeypatch):
     assert isinstance(body["top_collaborators"], list)
 
 
-@pytest.mark.asyncio
-async def test_get_student_not_found():
+def test_get_student_endpoint_top_collaborators(monkeypatch):
+    asyncio.run(_check_get_student_endpoint_top_collaborators(monkeypatch))
+
+
+async def _check_get_student_not_found():
     app = FastAPI()
     app.include_router(cis_router.router)
 
@@ -194,8 +200,11 @@ async def test_get_student_not_found():
     assert response.status_code == 404
 
 
-@pytest.mark.asyncio
-async def test_post_refresh_returns_task_id(monkeypatch):
+def test_get_student_not_found():
+    asyncio.run(_check_get_student_not_found())
+
+
+async def _check_post_refresh_returns_task_id(monkeypatch):
     app = FastAPI()
     app.include_router(cis_router.router)
 
@@ -209,8 +218,16 @@ async def test_post_refresh_returns_task_id(monkeypatch):
 
     monkeypatch.setattr(cis_router, "compute_cis_scores", _FakeDelay)
 
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+    async with AsyncClient(
+        transport=ASGITransport(app=app),
+        base_url="http://test",
+        headers={"X-User-Role": "advisor", "X-User-Id": "1"},
+    ) as client:
         response = await client.post("/api/cis/refresh")
 
     assert response.status_code == 202
     assert "task_id" in response.json()
+
+
+def test_post_refresh_returns_task_id(monkeypatch):
+    asyncio.run(_check_post_refresh_returns_task_id(monkeypatch))

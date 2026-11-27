@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_db, sync_session
 from app.ml.cis_engine import get_top_collaborators
 from app.models import CISScore, Student
+from app.rbac import require_role
 from app.schemas.cis import CISCollaborator, CISRefreshResponse, CISScoreItem, CISStudentDetail
 from app.tasks.cis_tasks import compute_cis_scores
 
@@ -16,7 +17,10 @@ router = APIRouter(prefix="/api/cis", tags=["CIS"])
 
 
 @router.get("/scores", response_model=list[CISScoreItem])
-async def get_scores(db: AsyncSession = Depends(get_db)) -> list[CISScoreItem]:
+async def get_scores(
+    db: AsyncSession = Depends(get_db),
+    _user: dict = Depends(require_role("student")),
+) -> list[CISScoreItem]:
     stmt = (
         select(CISScore, Student)
         .join(Student, Student.id == CISScore.student_id)
@@ -40,7 +44,11 @@ async def get_scores(db: AsyncSession = Depends(get_db)) -> list[CISScoreItem]:
 
 
 @router.get("/student/{student_id}", response_model=CISStudentDetail)
-async def get_student_score(student_id: int, db: AsyncSession = Depends(get_db)) -> CISStudentDetail:
+async def get_student_score(
+    student_id: int,
+    db: AsyncSession = Depends(get_db),
+    _user: dict = Depends(require_role("student")),
+) -> CISStudentDetail:
     stmt = (
         select(CISScore, Student)
         .join(Student, Student.id == CISScore.student_id)
@@ -65,7 +73,11 @@ async def get_student_score(student_id: int, db: AsyncSession = Depends(get_db))
 
 
 @router.get("/department/{dept_id}", response_model=list[CISScoreItem])
-async def get_department_scores(dept_id: str, db: AsyncSession = Depends(get_db)) -> list[CISScoreItem]:
+async def get_department_scores(
+    dept_id: str,
+    db: AsyncSession = Depends(get_db),
+    _user: dict = Depends(require_role("student")),
+) -> list[CISScoreItem]:
     stmt = (
         select(CISScore, Student)
         .join(Student, Student.id == CISScore.student_id)
@@ -90,7 +102,9 @@ async def get_department_scores(dept_id: str, db: AsyncSession = Depends(get_db)
 
 
 @router.post("/refresh", response_model=CISRefreshResponse, status_code=status.HTTP_202_ACCEPTED)
-async def refresh_scores() -> CISRefreshResponse:
+async def refresh_scores(
+    _user: dict = Depends(require_role("advisor")),
+) -> CISRefreshResponse:
     task = compute_cis_scores.delay()
     return CISRefreshResponse(message="CIS refresh queued", task_id=task.id)
 

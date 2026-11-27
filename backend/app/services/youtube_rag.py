@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import os
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeoutError
 from dataclasses import dataclass
@@ -152,25 +153,25 @@ def chunk_transcript(
     chunk_start: float | None = None
     chunk_end: float | None = None
 
-    def flush_chunk() -> None:
+    def flush_chunk() -> dict[str, Any] | None:
         nonlocal buffer_text, buffer_words, chunk_start, chunk_end
         if not buffer_text or chunk_start is None:
-            return
+            return None
         text = " ".join(buffer_text).strip()
         if not text:
-            return
-        chunks.append(
-            {
-                "text": text,
-                "start_time": int(chunk_start),
-                "end_time": int(chunk_end or chunk_start),
-                "word_count": buffer_words,
-            }
-        )
+            return None
+        chunk = {
+            "text": text,
+            "start_time": int(chunk_start),
+            "end_time": int(chunk_end or chunk_start),
+            "word_count": buffer_words,
+        }
+        chunks.append(chunk)
         buffer_text = []
         buffer_words = 0
         chunk_start = None
         chunk_end = None
+        return chunk
 
     for segment in transcript:
         text = str(segment.get("text") or "").strip()
@@ -179,28 +180,61 @@ def chunk_transcript(
 
         start = float(segment.get("start") or 0.0)
         duration = float(segment.get("duration") or 0.0)
-        end = start + duration
-
         words = text.split()
         if not words:
             continue
 
-        if chunk_start is None:
-            chunk_start = start
+        # A single segment may exceed either ceiling; split it into windows so
+        # every emitted chunk respects both `max_words` and `max_span_seconds`.
+        parts = max(
+            math.ceil(len(words) / max_words),
+            math.ceil(duration / max_span_seconds) if duration > 0 else 1,
+        )
+        for part in range(parts):
+            window = words[part * len(words) // parts : (part + 1) * len(words) // parts]
+            if not window:
+                continue
+            window_start = start + duration * part / parts
+            window_end = start + duration * (part + 1) / parts
 
-        buffer_text.append(text)
-        buffer_words += len(words)
-        chunk_end = end
+            prospective_words = buffer_words + len(window)
+            prospective_span = window_end - chunk_start if chunk_start is not None else 0
+            if buffer_text and (
+                prospective_words > max_words or prospective_span > max_span_seconds
+            ):
+                flush_chunk()
 
-        span = int((chunk_end or chunk_start) - chunk_start)
-        reached_target = buffer_words >= target_words
-        reached_time = span >= max_span_seconds
-        exceeded_max = buffer_words >= max_words
+            if chunk_start is None:
+                chunk_start = window_start
+            buffer_text.append(" ".join(window))
+            buffer_words += len(window)
+            chunk_end = window_end
 
-        if exceeded_max or (reached_target and (reached_time or buffer_words >= min_words)):
+            span = chunk_end - chunk_start
+            if (
+                buffer_words >= max_words
+                or span >= max_span_seconds
+                or buffer_words >= target_words
+            ):
+                flush_chunk()
+
+    # Fold a short trailing fragment into the previous chunk when that keeps the
+    # upper word bound intact; otherwise emit it as its own chunk.
+    if chunk_start is not None and buffer_text:
+        merged_span = (chunk_end or 0) - chunks[-1]["start_time"] if chunks else 0
+        if (
+            buffer_words < min_words
+            and chunks
+            and chunks[-1]["word_count"] + buffer_words <= max_words
+            and merged_span <= max_span_seconds
+        ):
+            last = chunks[-1]
+            last["text"] = f"{last['text']} {' '.join(buffer_text).strip()}".strip()
+            last["word_count"] += buffer_words
+            last["end_time"] = int(chunk_end or last["end_time"])
+        else:
             flush_chunk()
 
-    flush_chunk()
     return chunks[:MAX_CHUNKS_PER_VIDEO]
 
 

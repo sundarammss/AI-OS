@@ -9,9 +9,9 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, EmailStr
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
@@ -22,6 +22,7 @@ from app.models import (
     ChatMessage,
     CompetitionStatus,
     Conversation,
+    DashboardSession,
     PeerRequest,
     PeerRequestStatus,
     Quiz,
@@ -31,7 +32,7 @@ from app.models import (
     Teacher,
 )
 from app.security import verify_password, hash_password
-from app.rbac import require_role
+from app.rbac import issue_dashboard_token, require_dashboard_session, require_role
 
 router = APIRouter(prefix="/api/v1/auth", tags=["Auth"])
 
@@ -50,6 +51,7 @@ class LoginResponse(BaseModel):
     email: str
     role: str
     cohort: str | None
+    access_token: str
 
     model_config = {"from_attributes": True}
 
@@ -100,6 +102,7 @@ async def login(payload: LoginRequest, db: AsyncSession = Depends(get_db)):
         email=user.email,
         role=user_role,
         cohort=cohort,
+        access_token=await issue_dashboard_token(db, user.id, user_role),
     )
 
 
@@ -121,6 +124,16 @@ async def login_staff(payload: LoginRequest, db: AsyncSession = Depends(get_db))
 async def login_admin(payload: LoginRequest, db: AsyncSession = Depends(get_db)):
     payload.portal = "admin"
     return await login(payload, db)
+
+
+@router.post("/logout", status_code=204)
+async def logout(
+    db: AsyncSession = Depends(get_db),
+    session: DashboardSession = Depends(require_dashboard_session),
+):
+    await db.delete(session)
+    await db.commit()
+    return Response(status_code=204)
 
 
 # ── Profile endpoints ────────────────────────────────────────────────
@@ -191,6 +204,9 @@ async def change_password(
     if not verify_password(payload.current_password, user.password_hash):
         raise HTTPException(status_code=400, detail="Current password is incorrect.")
     user.password_hash = hash_password(payload.new_password)
+    await db.execute(delete(DashboardSession).where(
+        DashboardSession.user_id == user.id, DashboardSession.role == role,
+    ))
     await db.commit()
     return {"message": "Password updated successfully"}
 

@@ -149,14 +149,14 @@ export default function Sidebar() {
                   </Link>
                 )}
 
-                {user.role !== 'student' && (
+                {user.role === 'advisor' && (
                   <Link to="/peers" className={navBaseClass} activeProps={{ className: `${navBaseClass} ${navActiveClass}` }}>
                     <UserPlus className="h-4 w-4" />
                     {!isCollapsed && 'Peer Match'}
                   </Link>
                 )}
 
-                {user.role !== 'student' && (
+                {user.role === 'advisor' && (
                   <Link to="/simulator" className={navBaseClass} activeProps={{ className: `${navBaseClass} ${navActiveClass}` }}>
                     <Cpu className="h-4 w-4" />
                     {!isCollapsed && 'Simulator'}

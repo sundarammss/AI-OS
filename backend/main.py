@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -10,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.database import init_db
 from app.seed import seed_if_empty
 from app.database import async_session
+from app.services.object_storage import get_storage
 
 from app.routers import auth, students, courses, dashboard, intelligence, quiz, forum, teachers
 from app.routers import chat
@@ -24,6 +26,9 @@ from app.routers import cis
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Initialise the database and seed demo data on startup."""
+    # Verify the configured Garage bucket at startup (never create it here).
+    # Construction and verification are blocking, so keep them off the loop.
+    await asyncio.to_thread(get_storage)
     await init_db()
     async with async_session() as db:
         await seed_if_empty(db)
@@ -75,3 +80,9 @@ app.include_router(cis.router)
 @app.get("/health", tags=["Health"])
 async def health() -> dict:
     return {"status": "ok"}
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="0.0.0.0", port=8000)

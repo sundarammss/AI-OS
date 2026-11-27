@@ -349,6 +349,10 @@ async def download_resource(
         return RedirectResponse(url=resource.file_path)
 
     path = UPLOAD_DIR / resource.file_path
+    try:
+        path.resolve().relative_to(UPLOAD_DIR.resolve())
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid file path")
     if not resource.object_key and path.is_file():
         return FileResponse(path=str(path), filename=resource.original_filename, media_type="application/octet-stream")
 

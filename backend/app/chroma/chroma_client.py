@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import chromadb
@@ -10,7 +11,6 @@ from chromadb.utils.embedding_functions import (
 )
 
 CHROMA_DIR = Path(__file__).resolve().parent.parent.parent / "chroma_data"
-CHROMA_DIR.mkdir(parents=True, exist_ok=True)
 
 _client = None
 _embedding_function = None
@@ -18,7 +18,12 @@ _embedding_function = None
 def _get_client_and_ef():
     global _client, _embedding_function
     if _client is None:
-        _client = chromadb.PersistentClient(path=str(CHROMA_DIR))
+        host = os.getenv("CHROMA_HOST")
+        if host:
+            _client = chromadb.HttpClient(host=host)
+        else:
+            CHROMA_DIR.mkdir(parents=True, exist_ok=True)
+            _client = chromadb.PersistentClient(path=str(CHROMA_DIR))
         try:
             _embedding_function = SentenceTransformerEmbeddingFunction(model_name="all-MiniLM-L6-v2")
         except Exception:

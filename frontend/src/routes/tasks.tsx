@@ -624,7 +624,6 @@ function TeacherAssignmentList({ onViewSubmissions }: { onViewSubmissions: (id: 
           <AssignmentCard
             key={a.id}
             assignment={a}
-            isTeacher
             onViewSubmissions={() => onViewSubmissions(a.id)}
             onDelete={() => deleteMutation.mutate(a.id)}
             deleteLoading={deleteMutation.isPending}
@@ -661,10 +660,9 @@ function StudentAssignmentList() {
 }
 
 function AssignmentCard({
-  assignment, isTeacher, onViewSubmissions, onDelete, deleteLoading,
+  assignment, onViewSubmissions, onDelete, deleteLoading,
 }: {
   assignment: AssignmentOut;
-  isTeacher: boolean;
   onViewSubmissions: () => void;
   onDelete: () => void;
   deleteLoading: boolean;

@@ -1,4 +1,4 @@
-import { create } from "zustand";
+import { create, type StateCreator } from "zustand";
 import { persist } from "zustand/middleware";
 
 export type UserRole = "student" | "advisor" | "admin";
@@ -9,6 +9,7 @@ export interface AuthUser {
   email: string;
   role: UserRole;
   cohort: string | null;
+  access_token?: string;
 }
 
 interface AuthState {
@@ -25,5 +26,5 @@ export const useAuthStore = create<AuthState>()(
       logout: () => set({ user: null }),
     }),
     { name: "aios-auth" }
-  )
+  ) as StateCreator<AuthState, [], []>
 );

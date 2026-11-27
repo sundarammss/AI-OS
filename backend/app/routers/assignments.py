@@ -393,6 +393,10 @@ async def get_submission_file(
         raise HTTPException(403, "Access denied")
 
     filepath = UPLOAD_DIR / sub.file_path
+    try:
+        filepath.resolve().relative_to(UPLOAD_DIR.resolve())
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid file path")
     if not sub.object_key and filepath.is_file():
         return FileResponse(path=str(filepath), media_type="application/pdf", filename=f"submission_{submission_id}.pdf")
 

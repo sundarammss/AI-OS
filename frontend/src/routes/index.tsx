@@ -60,7 +60,7 @@ function App() {
           {
             icon: <BarChart3 className="h-6 w-6 text-[#4fb8b2]" />,
             title: 'Predictive Intelligence',
-            desc: 'Hybrid ensemble model with SHAP-based explanations so advisors understand the "why" behind every risk flag.',
+            desc: 'End Semester risk estimates with the academic signals that shaped each score.',
           },
           {
             icon: <HeartPulse className="h-6 w-6 text-[#4fb8b2]" />,

@@ -13,6 +13,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import relationship
 
@@ -236,6 +237,34 @@ class RiskScore(Base):
     computed_at = Column(DateTime(timezone=True), default=_utcnow)
 
     student = relationship("Student", back_populates="risk_scores")
+
+
+class AcademicRiskPrediction(Base):
+    __tablename__ = "academic_risk_predictions"
+    __table_args__ = (
+        UniqueConstraint("student_id", "term_id", "snapshot_at", "model_version"),
+    )
+
+    id = Column(Integer, primary_key=True)
+    student_id = Column(Integer, ForeignKey("students.id", ondelete="CASCADE"), nullable=False)
+    term_id = Column(String(80), nullable=False)
+    model_version = Column(String(36), nullable=False)
+    snapshot_at = Column(DateTime(timezone=True), nullable=False)
+    expires_at = Column(DateTime(timezone=True), nullable=False, index=True)
+    published_at = Column(DateTime(timezone=True), nullable=False)
+    exam_date = Column(Date, nullable=False)
+    support_threshold = Column(Float, nullable=False)
+    probability = Column(Float, nullable=True)
+    contributions = Column(Text, nullable=False)
+
+
+class DashboardSession(Base):
+    __tablename__ = "dashboard_sessions"
+
+    token_digest = Column(String(64), primary_key=True)
+    user_id = Column(Integer, nullable=False)
+    role = Column(String(16), nullable=False)
+    expires_at = Column(DateTime(timezone=True), nullable=False, index=True)
 
 
 class Intervention(Base):

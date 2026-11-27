@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from datetime import datetime
-from typing import Any
+from datetime import date, datetime
+from typing import Any, Literal
 
 from pydantic import BaseModel, EmailStr, field_validator
 
@@ -90,6 +90,7 @@ class TeacherUpdate(BaseModel):
     last_name: str | None = None
     email: EmailStr | None = None
     department: str | None = None
+    password: str | None = None
 
 
 # ── Course ─────────────────────────────────────────────────────────────
@@ -163,15 +164,25 @@ class ShapFeature(BaseModel):
     impact: float  # SHAP value
 
 
+class RiskContribution(BaseModel):
+    feature: str
+    impact: float
+
+
+class AcademicRiskOut(BaseModel):
+    status: Literal["scored", "insufficient_data", "unavailable"] = "unavailable"
+    probability: float | None = None
+    support_threshold: float | None = None
+    exam_date: date | None = None
+    cutoff_date: date | None = None
+    snapshot_at: datetime | None = None
+    contributions: list[RiskContribution] = []
+
+
 class RiskProfileOut(BaseModel):
     student_id: int
     student_name: str
-    at_risk_probability: float
-    academic_health_score: float
-    burnout_category: str
-    shap_explanation: list[ShapFeature]
-    recommended_interventions: list[str]
-    computed_at: datetime
+    risk: AcademicRiskOut
     cis_score: float | None = None
 
 
@@ -215,10 +226,7 @@ class CohortRiskRow(BaseModel):
     department: str | None
     section: str | None
     batch: str | None
-    at_risk_probability: float
-    academic_health_score: float
-    burnout_category: str
-    top_risk_factor: str
+    risk: AcademicRiskOut
     cis_score: float | None = None
 
 
@@ -228,14 +236,12 @@ class CourseDifficultyRow(BaseModel):
     course_title: str
     department: str | None
     difficulty_rating: float
-    avg_student_risk: float
     enrollment_count: int
 
 
 class DashboardSummary(BaseModel):
     total_students: int
-    at_risk_count: int
-    avg_health_score: float
+    scored_students: int
     cohort_risks: list[CohortRiskRow]
     course_heatmap: list[CourseDifficultyRow]
 

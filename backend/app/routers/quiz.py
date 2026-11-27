@@ -47,6 +47,7 @@ async def list_quizzes(
     request: Request,
     active_only: bool = False,
     db: AsyncSession = Depends(get_db),
+    _user: dict = Depends(require_role("student")),
 ):
     role = request.headers.get("x-user-role", "student").lower()
     user_id = int(request.headers.get("x-user-id", "0"))
@@ -77,7 +78,12 @@ async def list_quizzes(
 # ── get quiz detail (student view — no answers) ─────────────────────
 
 @router.get("/quizzes/{quiz_id}", response_model=QuizDetail)
-async def get_quiz(quiz_id: int, db: AsyncSession = Depends(get_db)):
+async def get_quiz(
+    quiz_id: int,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    _user: dict = Depends(require_role("student")),
+):
     stmt = (
         select(Quiz)
         .where(Quiz.id == quiz_id)
@@ -86,6 +92,14 @@ async def get_quiz(quiz_id: int, db: AsyncSession = Depends(get_db)):
             selectinload(Quiz.questions).selectinload(QuizQuestion.options),
         )
     )
+    role = request.headers.get("x-user-role", "student").lower()
+    user_id = int(request.headers.get("x-user-id", "0"))
+    if role == "student" and user_id > 0:
+        student = await db.get(Student, user_id)
+        if student and student.department:
+            stmt = stmt.where(
+                or_(Quiz.assigned_department.is_(None), Quiz.assigned_department == student.department)
+            )
     result = await db.execute(stmt)
     q = result.scalar_one_or_none()
     if not q:
@@ -178,6 +192,8 @@ async def toggle_quiz(
     q = result.scalar_one_or_none()
     if not q:
         raise HTTPException(404, "Quiz not found")
+    if q.created_by != _user["id"]:
+        raise HTTPException(403, "Access denied")
     q.is_active = 0 if q.is_active else 1
     await db.commit()
     await db.refresh(q)
@@ -204,6 +220,15 @@ async def submit_quiz(
         raise HTTPException(404, "Quiz not found")
     if not quiz.is_active:
         raise HTTPException(400, "Quiz is no longer active")
+    if user["role"] == "student":
+        student = await db.get(Student, user["id"])
+        if (
+            student
+            and student.department
+            and quiz.assigned_department
+            and quiz.assigned_department != student.department
+        ):
+            raise HTTPException(403, "Quiz is not assigned to your department")
 
     # build lookup: question_id -> correct_option_ids
     correct_map: dict[int, set[int]] = {}

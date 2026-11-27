@@ -7,10 +7,12 @@ import {
   Users,
   CheckCheck,
   Clock,
+  Paperclip,
   Shield,
   ShieldOff,
 } from "lucide-react";
 import { useAuthStore } from "../lib/auth";
+import api from "../lib/api";
 import {
   useConversations,
   useMessages,
@@ -221,6 +223,8 @@ function ChatWindow({
   const blockMutation = useBlockPeer();
   const unblockMutation = useUnblockPeer();
   const [input, setInput] = useState("");
+  const [attachment, setAttachment] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -229,10 +233,17 @@ function ChatWindow({
 
   const handleSend = () => {
     const trimmed = input.trim();
-    if (!trimmed || sendMutation.isPending) return;
-    sendMutation.mutate(trimmed, {
-      onSuccess: () => setInput(""),
-    });
+    if ((!trimmed && !attachment) || sendMutation.isPending) return;
+    sendMutation.mutate(
+      { body: trimmed, file: attachment ?? undefined },
+      {
+        onSuccess: () => {
+          setInput("");
+          setAttachment(null);
+          if (fileInputRef.current) fileInputRef.current.value = "";
+        },
+      }
+    );
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -320,6 +331,21 @@ function ChatWindow({
                 }`}
               >
                 <p className="text-[15px] leading-relaxed tracking-tight">{msg.body}</p>
+                {msg.has_attachment && msg.attachment_name && (
+                  <a
+                    href={`${api.defaults.baseURL}/api/v1/conversations/${msg.conversation_id}/messages/${msg.id}/attachment`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`mt-2 inline-flex max-w-full items-center gap-1.5 truncate rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${
+                      isMine
+                        ? "border-white/30 bg-white/10 text-white"
+                        : "border-[var(--line)] bg-white/60 text-indigo-600"
+                    }`}
+                  >
+                    <Paperclip className="h-3.5 w-3.5 flex-shrink-0" />
+                    <span className="truncate">{msg.attachment_name}</span>
+                  </a>
+                )}
                 <div className={`mt-1.5 flex items-center gap-1.5 ${isMine ? "justify-end" : "justify-start"}`}>
                   <span className={`text-[10px] uppercase tracking-wider font-semibold ${isMine ? "text-indigo-200" : "text-[var(--sea-ink-soft)]"}`}>
                     {new Date(msg.created_at).toLocaleTimeString([], {
@@ -347,6 +373,31 @@ function ChatWindow({
           </div>
         ) : (
           <div className="flex items-end gap-3 rounded-2xl border border-[var(--line)] bg-[var(--island-bg)] p-2 shadow-sm focus-within:ring-2 focus-within:ring-indigo-500/50">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".pdf,.doc,.docx"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0] ?? null;
+                if (!file) return;
+                if (file.size > 10 * 1024 * 1024) {
+                  window.alert("Attachments must be 10 MB or smaller.");
+                  e.target.value = "";
+                  return;
+                }
+                setAttachment(file);
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              title="Attach a PDF, DOC, or DOCX file (max 10 MB)"
+              aria-label="Attach a file"
+              className="mb-1 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl text-[var(--sea-ink-soft)] transition-colors hover:bg-indigo-500/10 hover:text-indigo-600"
+            >
+              <Paperclip className="h-5 w-5" />
+            </button>
             <textarea
               rows={1}
               value={input}
@@ -357,7 +408,7 @@ function ChatWindow({
             />
             <button
               onClick={handleSend}
-              disabled={!input.trim() || sendMutation.isPending}
+              disabled={(!input.trim() && !attachment) || sendMutation.isPending}
               className="mb-1 mr-1 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-600 text-white shadow-md shadow-indigo-500/20 transition-all hover:scale-105 hover:from-indigo-600 hover:to-indigo-700 disabled:pointer-events-none disabled:opacity-40"
             >
               {sendMutation.isPending ? (
@@ -367,6 +418,21 @@ function ChatWindow({
               )}
             </button>
           </div>
+        )}
+        {attachment && (
+          <button
+            type="button"
+            onClick={() => {
+              setAttachment(null);
+              if (fileInputRef.current) fileInputRef.current.value = "";
+            }}
+            className="mt-2 inline-flex max-w-full items-center gap-2 rounded-lg bg-indigo-500/10 px-2.5 py-1 text-xs font-medium text-indigo-600"
+            title="Remove attachment"
+          >
+            <Paperclip className="h-3.5 w-3.5 flex-shrink-0" />
+            <span className="truncate">{attachment.name}</span>
+            <span aria-hidden="true">×</span>
+          </button>
         )}
         {sendMutation.isError && (
           <p className="mt-2 text-center text-xs font-semibold text-red-500">Failed to send message.</p>

@@ -17,6 +17,14 @@ interface TeacherDetail {
   created_at: string;
 }
 
+interface TeacherForm {
+  first_name: string;
+  last_name: string;
+  email: string;
+  department: string;
+  password: string;
+}
+
 function Field({
   label,
   name,
@@ -55,11 +63,12 @@ function AdminTeacherProfile() {
   const navigate = useNavigate();
 
   const [teacher, setTeacher] = useState<TeacherDetail | null>(null);
-  const [form, setForm] = useState<Omit<TeacherDetail, "id" | "created_at">>({
+  const [form, setForm] = useState<TeacherForm>({
     first_name: "",
     last_name: "",
     email: "",
     department: "",
+    password: "",
   });
   const [editMode, setEditMode] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -81,6 +90,7 @@ function AdminTeacherProfile() {
           last_name: data.last_name,
           email: data.email,
           department: data.department ?? "",
+          password: "",
         });
       })
       .catch(() => setError("Failed to load teacher."))
@@ -100,6 +110,10 @@ function AdminTeacherProfile() {
       setError("Email is required.");
       return;
     }
+    if (!form.password.trim()) {
+      setError("Password is required.");
+      return;
+    }
 
     setSaving(true);
     try {
@@ -110,6 +124,7 @@ function AdminTeacherProfile() {
           last_name: form.last_name.trim(),
           email: form.email.trim(),
           department: form.department?.trim() || null,
+          password: form.password.trim(),
         }
       );
       setTeacher(data);
@@ -118,6 +133,7 @@ function AdminTeacherProfile() {
         last_name: data.last_name,
         email: data.email,
         department: data.department ?? "",
+        password: "",
       });
       setEditMode(false);
       setSuccess("Teacher profile updated successfully.");
@@ -234,6 +250,14 @@ function AdminTeacherProfile() {
                 onChange={(v) => setForm((f) => ({ ...f, department: v }))}
                 disabled={!editMode}
               />
+              <Field
+                label="Password"
+                name="password"
+                type="password"
+                value={form.password}
+                onChange={(v) => setForm((f) => ({ ...f, password: v }))}
+                disabled={!editMode}
+              />
             </div>
 
             {editMode && (
@@ -260,6 +284,7 @@ function AdminTeacherProfile() {
                       last_name: teacher.last_name,
                       email: teacher.email,
                       department: teacher.department ?? "",
+                      password: "",
                     });
                   }}
                   className="rounded-xl border border-[var(--line)] px-5 py-2.5 text-sm font-medium text-[var(--sea-ink-soft)] transition hover:text-[var(--sea-ink)]"

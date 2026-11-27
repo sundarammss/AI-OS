@@ -146,6 +146,32 @@ CREATE TABLE risk_scores (
     FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
 );
 
+-- Published academic risk predictions
+CREATE TABLE academic_risk_predictions (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    student_id INT NOT NULL,
+    term_id VARCHAR(80) NOT NULL,
+    model_version VARCHAR(36) NOT NULL,
+    snapshot_at DATETIME NOT NULL,
+    expires_at DATETIME NOT NULL,
+    published_at DATETIME NOT NULL,
+    exam_date DATE NOT NULL,
+    support_threshold FLOAT NOT NULL,
+    probability FLOAT,
+    contributions TEXT NOT NULL,
+    UNIQUE (student_id, term_id, snapshot_at, model_version),
+    INDEX ix_academic_risk_predictions_expires_at (expires_at),
+    FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+);
+
+CREATE TABLE dashboard_sessions (
+    token_digest VARCHAR(64) PRIMARY KEY,
+    user_id INT NOT NULL,
+    role VARCHAR(16) NOT NULL,
+    expires_at DATETIME NOT NULL,
+    INDEX ix_dashboard_sessions_expires_at (expires_at)
+);
+
 -- Interventions table
 CREATE TABLE interventions (
     id INT AUTO_INCREMENT PRIMARY KEY,

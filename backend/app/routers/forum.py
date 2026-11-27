@@ -12,7 +12,10 @@ router = APIRouter(prefix="/api/v1/forum", tags=["forum"])
 
 
 @router.get("/posts", response_model=list[ForumPostOut])
-async def list_posts(db: AsyncSession = Depends(get_db)):
+async def list_posts(
+    db: AsyncSession = Depends(get_db),
+    _user: dict = Depends(require_role("student")),
+):
     stmt = (
         select(ForumPost)
         .options(selectinload(ForumPost.author), selectinload(ForumPost.course), selectinload(ForumPost.replies))
@@ -37,7 +40,11 @@ async def list_posts(db: AsyncSession = Depends(get_db)):
 
 
 @router.get("/posts/{post_id}", response_model=ForumPostDetail)
-async def get_post(post_id: int, db: AsyncSession = Depends(get_db)):
+async def get_post(
+    post_id: int,
+    db: AsyncSession = Depends(get_db),
+    _user: dict = Depends(require_role("student")),
+):
     stmt = (
         select(ForumPost)
         .where(ForumPost.id == post_id)

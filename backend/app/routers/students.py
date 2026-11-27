@@ -5,9 +5,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.models import Student, Teacher
+from app.models import DashboardSession, Student, Teacher
 from app.schemas import StudentCreate, StudentOut, StudentUpdate
-from app.rbac import require_role
+from app.rbac import require_account_admin, require_role
 
 router = APIRouter(prefix="/api/v1/students", tags=["Students"])
 
@@ -16,7 +16,7 @@ router = APIRouter(prefix="/api/v1/students", tags=["Students"])
 async def create_student(
     payload: StudentCreate,
     db: AsyncSession = Depends(get_db),
-    _role: str = Depends(require_role("admin")),
+    _role: DashboardSession = Depends(require_account_admin),
 ):
     student = Student(**payload.model_dump())
     db.add(student)
@@ -64,7 +64,7 @@ async def update_student(
     student_id: int,
     payload: StudentUpdate,
     db: AsyncSession = Depends(get_db),
-    _role: str = Depends(require_role("admin")),
+    _role: DashboardSession = Depends(require_account_admin),
 ):
     student = await db.get(Student, student_id)
     if not student:

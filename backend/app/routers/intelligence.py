@@ -2,16 +2,14 @@
 
 from __future__ import annotations
 
-import json
-from datetime import datetime, timezone
-
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.models import Intervention, RiskScore, Student, CISScore
+from app.models import DashboardSession, Intervention, Student, CISScore
 from app.schemas import (
+    AcademicRiskOut,
     InterventionOut,
     PeerMatchResponse,
     RiskProfileOut,
@@ -19,15 +17,11 @@ from app.schemas import (
     WhatIfResponse,
 )
 from app.ml_engine import (
-    classify_burnout,
-    compute_academic_health,
-    compute_risk_probability,
-    generate_shap_explanation,
     peer_synergy_match,
-    recommend_interventions,
     what_if_projection,
 )
-from app.rbac import require_role
+from app.rbac import require_dashboard_session, require_role
+from app.services.academic_risk import published_risks
 
 router = APIRouter(prefix="/api/v1/students", tags=["Intelligence"])
 
@@ -37,57 +31,24 @@ router = APIRouter(prefix="/api/v1/students", tags=["Intelligence"])
 @router.get("/{student_id}/risk-profile", response_model=RiskProfileOut)
 async def get_risk_profile(
     student_id: int,
+    response: Response,
     db: AsyncSession = Depends(get_db),
-    _role: str = Depends(require_role("student")),
+    auth: DashboardSession = Depends(require_dashboard_session),
 ):
+    if auth.role != "student" or auth.user_id != student_id:
+        raise HTTPException(status_code=403, detail="You can only view your own risk profile.")
     student = await db.get(Student, student_id)
-    if not student:
+    if student is None:
         raise HTTPException(status_code=404, detail="Student not found")
 
-    risk = compute_risk_probability(student_id)
-    health = compute_academic_health(student_id)
-    burnout = classify_burnout(student_id)
-    shap = generate_shap_explanation(student_id)
-    interventions = recommend_interventions(student_id)
-    now = datetime.now(timezone.utc)
-
-    # Fetch CIS score
-    cis_result = await db.execute(select(CISScore).where(CISScore.student_id == student_id))
-    cis_score_row = cis_result.scalar_one_or_none()
-    cis_score_val = cis_score_row.score if cis_score_row else None
-
-    # Persist the computed risk score
-    score = RiskScore(
-        student_id=student_id,
-        at_risk_probability=risk,
-        academic_health_score=health,
-        burnout_category=burnout,
-        shap_explanation=json.dumps([s.model_dump() for s in shap]),
-        computed_at=now,
-    )
-    db.add(score)
-
-    # Auto-generate interventions if risk is elevated
-    if risk > 0.35:
-        for msg in interventions:
-            db.add(Intervention(
-                student_id=student_id,
-                intervention_type="nudge",
-                message=msg,
-            ))
-
-    await db.commit()
-
+    risks = await published_risks(db, [student_id])
+    cis_score = await db.scalar(select(CISScore.score).where(CISScore.student_id == student_id))
+    response.headers["Cache-Control"] = "no-store"
     return RiskProfileOut(
         student_id=student_id,
         student_name=f"{student.first_name} {student.last_name}",
-        at_risk_probability=risk,
-        academic_health_score=health,
-        burnout_category=burnout,
-        shap_explanation=shap,
-        recommended_interventions=interventions,
-        computed_at=now,
-        cis_score=cis_score_val,
+        risk=risks.get(student_id, AcademicRiskOut()),
+        cis_score=cis_score,
     )
 
 

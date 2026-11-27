@@ -12,6 +12,7 @@ const api = axios.create({
 api.interceptors.request.use((config) => {
   const user = useAuthStore.getState().user;
   if (user) {
+    if (user.access_token) config.headers.Authorization = `Bearer ${user.access_token}`;
     config.headers["X-User-Role"] = user.role;
     config.headers["X-User-Id"] = String(user.id);
   }
@@ -28,16 +29,21 @@ export interface ShapFeature {
   impact: number;
 }
 
+export interface AcademicRisk {
+  status: "scored" | "insufficient_data" | "unavailable";
+  probability: number | null;
+  support_threshold: number | null;
+  exam_date: string | null;
+  cutoff_date: string | null;
+  snapshot_at: string | null;
+  contributions: { feature: string; impact: number }[];
+}
+
 export interface RiskProfile {
   student_id: number;
   student_name: string;
-  at_risk_probability: number;
-  academic_health_score: number;
-  burnout_category: string;
-  shap_explanation: ShapFeature[];
-  recommended_interventions: string[];
-  computed_at: string;
-  cis_score?: number | null;
+  risk: AcademicRisk;
+  cis_score: number | null;
 }
 
 export interface CohortRiskRow {
@@ -46,11 +52,8 @@ export interface CohortRiskRow {
   department: string | null;
   section: string | null;
   batch: string | null;
-  at_risk_probability: number;
-  academic_health_score: number;
-  burnout_category: string;
-  top_risk_factor: string;
-  cis_score?: number | null;
+  risk: AcademicRisk;
+  cis_score: number | null;
 }
 
 export interface CourseDifficultyRow {
@@ -59,14 +62,12 @@ export interface CourseDifficultyRow {
   course_title: string;
   department: string | null;
   difficulty_rating: number;
-  avg_student_risk: number;
   enrollment_count: number;
 }
 
 export interface DashboardSummary {
   total_students: number;
-  at_risk_count: number;
-  avg_health_score: number;
+  scored_students: number;
   cohort_risks: CohortRiskRow[];
   course_heatmap: CourseDifficultyRow[];
 }
@@ -398,6 +399,8 @@ export interface MessageOut {
   sender_name: string;
   body: string;
   created_at: string;
+  has_attachment?: boolean;
+  attachment_name?: string | null;
 }
 
 // ── Peer Request API ─────────────────────────────────────────────────
@@ -439,7 +442,20 @@ export const fetchMessages = async (convId: number): Promise<MessageOut[]> => {
   return data;
 };
 
-export const sendMessage = async (convId: number, body: string): Promise<MessageOut> => {
+export const sendMessage = async (
+  convId: number,
+  body: string,
+  file?: File
+): Promise<MessageOut> => {
+  if (file) {
+    const form = new FormData();
+    form.append("body", body);
+    form.append("attachment", file);
+    // Axios drops the default JSON Content-Type for FormData so the browser
+    // can set the multipart boundary.
+    const { data } = await api.post(`/api/v1/conversations/${convId}/messages`, form);
+    return data;
+  }
   const { data } = await api.post(`/api/v1/conversations/${convId}/messages`, { body });
   return data;
 };

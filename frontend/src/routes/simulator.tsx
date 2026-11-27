@@ -120,8 +120,7 @@ function Simulator() {
           What-If Trajectory Simulator
         </h1>
         <p className="mt-2 max-w-2xl text-[var(--sea-ink-soft)]">
-          Test counterfactual scenarios — see how changes in your behaviour
-          could shift your predicted grade and risk profile.
+          Try example scenarios with simulated grades and risk scores. Your dashboard shows your published academic risk estimate.
         </p>
       </section>
 

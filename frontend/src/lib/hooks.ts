@@ -1,3 +1,4 @@
+import { useAuthStore } from "./auth";
 import {
   useQuery,
   useMutation,
@@ -105,10 +106,13 @@ import {
 } from "./api";
 
 export function useDashboardSummary(): UseQueryResult<DashboardSummary> {
+  const user = useAuthStore((state) => state.user);
   return useQuery({
-    queryKey: ["dashboard", "summary"],
+    queryKey: ["dashboard", "summary", user?.role, user?.id],
     queryFn: fetchDashboardSummary,
-    staleTime: 30_000,
+    enabled: user?.role === "advisor" || user?.role === "admin",
+    gcTime: 0,
+    retry: false,
   });
 }
 
@@ -155,7 +159,8 @@ export function useRiskProfile(
     queryKey: ["risk-profile", studentId],
     queryFn: () => fetchRiskProfile(studentId!),
     enabled: studentId !== null,
-    staleTime: 30_000,
+    gcTime: 0,
+    retry: false,
   });
 }
 
@@ -321,8 +326,8 @@ export function useMessages(convId: number | null): UseQueryResult<MessageOut[]>
 
 export function useSendMessage(convId: number) {
   const qc = useQueryClient();
-  return useMutation<MessageOut, Error, string>({
-    mutationFn: (body) => sendMessage(convId, body),
+  return useMutation<MessageOut, Error, { body: string; file?: File }>({
+    mutationFn: ({ body, file }) => sendMessage(convId, body, file),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["messages", convId] });
       qc.invalidateQueries({ queryKey: ["conversations"] });
@@ -643,7 +648,7 @@ export function useDeleteStudyResource(): UseMutationResult<void, Error, number>
   });
 }
 
-export function useImportYouTubeStudyResource(): UseMutationResult<YouTubeImportOut, Error, { url: string; subject?: string }> {
+export function useImportYouTubeStudyResource(): UseMutationResult<YouTubeImportOut, Error, { url: string; subject: string }> {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: importYouTubeStudyResource,
